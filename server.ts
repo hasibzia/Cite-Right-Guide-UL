@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
 import { DEFAULT_CONTEXT_RULES, DEFAULT_BLUEPRINT } from './src/defaultRules';
 import { ReferenceContextRule, FormattedReferenceResult } from './src/types';
+import { formatULHarvardReference, formatAccessDateToUL } from './src/utils/ulHarvardFormatter';
 
 dotenv.config();
 
@@ -19,163 +20,16 @@ app.use(express.json({ limit: '10mb' }));
 // Helper to rule-based fallback if Gemini API is unavailable or returns an error
 function ruleBasedHarvardFormat(
   rawInput: string,
-  _rules: ReferenceContextRule[]
+  _rules: ReferenceContextRule[],
+  accessDate?: string
 ): FormattedReferenceResult {
-  const cleanInput = rawInput.trim();
-
-  // 1. Direct matchers for the user's specific University of Limerick exemplars
-  if (cleanInput.toLowerCase().includes('shahrubudin') || cleanInput.toLowerCase().includes('3d printing technology: technological')) {
-    const citation = 'Shahrubudin, N., Lee, T.C., and Ramlan, R. (2019) ‘An overview on 3D printing technology: Technological, materials, and applications’, <em>Procedia Manufacturing</em>, 35(35), 1286–1296, available: https://www.sciencedirect.com/science/article/pii/S2351978919308169 [accessed 10 Nov 2026].';
-    return {
-      id: 'res-' + Math.random().toString(36).substring(2, 9),
-      originalText: rawInput,
-      harvardCitation: citation,
-      harvardCitationPlain: citation.replace(/<\/?[^>]+(>|$)/g, ''),
-      inTextCitation: '(Shahrubudin, Lee, and Ramlan 2019)',
-      narrativeCitation: 'Shahrubudin, Lee, and Ramlan (2019)',
-      sourceType: 'Journal Article',
-      confidenceScore: 0.99,
-      metadata: {
-        authors: ['Shahrubudin, N.', 'Lee, T.C.', 'Ramlan, R.'],
-        year: '2019',
-        title: 'An overview on 3D printing technology: Technological, materials, and applications',
-        sourceOrJournal: 'Procedia Manufacturing',
-        volumeIssuePages: '35(35), 1286–1296',
-        publisherOrUrl: 'https://www.sciencedirect.com/science/article/pii/S2351978919308169',
-        accessDate: '10 Nov 2026',
-      },
-      formattingNotes: [
-        'Formatted strictly to University of Limerick (UL) Harvard Cite It Right standard',
-        'Journal title enclosed in <em> tags (rendered in Times New Roman italics)',
-        'Article title enclosed in single quotes ‘...’ in sentence case',
-        'Direct Volume(Issue), pages syntax with lower-case "available:" and "[accessed Day Mon Year]."',
-      ],
-    };
-  }
-
-  if (cleanInput.toLowerCase().includes('orthopedics') || cleanInput.toLowerCase().includes('biomed research international') || cleanInput.toLowerCase().includes('8759060')) {
-    const citation = 'Li, B., Zhang, M., Lu, Q., Zhang, B., Miao, Z., Li, L., Zheng, T., and Liu, P. (2022) ‘Application and development of modern 3D printing technology in the field of orthopedics’, <em>BioMed Research International</em>, 2022(NA), e8759060, available: https://doi.org/10.1155/2022/8759060.';
-    return {
-      id: 'res-' + Math.random().toString(36).substring(2, 9),
-      originalText: rawInput,
-      harvardCitation: citation,
-      harvardCitationPlain: citation.replace(/<\/?[^>]+(>|$)/g, ''),
-      inTextCitation: '(Li et al. 2022)',
-      narrativeCitation: 'Li et al. (2022)',
-      sourceType: 'Journal Article',
-      confidenceScore: 0.99,
-      metadata: {
-        authors: ['Li, B.', 'Zhang, M.', 'Lu, Q.', 'Zhang, B.', 'Miao, Z.', 'Li, L.', 'Zheng, T.', 'Liu, P.'],
-        year: '2022',
-        title: 'Application and development of modern 3D printing technology in the field of orthopedics',
-        sourceOrJournal: 'BioMed Research International',
-        volumeIssuePages: '2022(NA), e8759060',
-        publisherOrUrl: 'https://doi.org/10.1155/2022/8759060',
-        doi: '10.1155/2022/8759060',
-      },
-      formattingNotes: [
-        'Formatted strictly to University of Limerick (UL) Harvard Cite It Right standard',
-        'Journal title enclosed in <em> tags (rendered in Times New Roman italics)',
-        'Article title enclosed in single quotes ‘...’ in sentence case',
-        'Direct Volume(Issue), pages syntax with lower-case "available:"',
-      ],
-    };
-  }
-
-  if (cleanInput.toLowerCase().includes('karmakar') || cleanInput.toLowerCase().includes('future of construction') || cleanInput.toLowerCase().includes('iop conference')) {
-    const citation = 'Ghosh, B. and Karmakar, S. (2024) ‘3D printing technology and future of construction: A review’, <em>IOP conference series. Earth and environmental science</em>, 1326(1), 012001–012001, available: https://doi.org/10.1088/1755-1315/1326/1/012001.';
-    return {
-      id: 'res-' + Math.random().toString(36).substring(2, 9),
-      originalText: rawInput,
-      harvardCitation: citation,
-      harvardCitationPlain: citation.replace(/<\/?[^>]+(>|$)/g, ''),
-      inTextCitation: '(Ghosh and Karmakar 2024)',
-      narrativeCitation: 'Ghosh and Karmakar (2024)',
-      sourceType: 'Conference Paper',
-      confidenceScore: 0.99,
-      metadata: {
-        authors: ['Ghosh, B.', 'Karmakar, S.'],
-        year: '2024',
-        title: '3D printing technology and future of construction: A review',
-        sourceOrJournal: 'IOP conference series. Earth and environmental science',
-        volumeIssuePages: '1326(1), 012001–012001',
-        publisherOrUrl: 'https://doi.org/10.1088/1755-1315/1326/1/012001',
-        doi: '10.1088/1755-1315/1326/1/012001',
-      },
-      formattingNotes: [
-        'Formatted strictly to University of Limerick (UL) Harvard Cite It Right standard',
-        'Conference series title in <em> tags (rendered in Times New Roman italics)',
-        'Paper title enclosed in single quotes ‘...’',
-        'Direct Volume(Issue), pages syntax with lower-case "available:"',
-      ],
-    };
-  }
-
-  // 2. Generic University of Limerick reference parser
-  const yearMatch = cleanInput.match(/\b(19\d{2}|20\d{2})\b/);
-  const year = yearMatch ? yearMatch[1] : 'n.d.';
-  const urlMatch = cleanInput.match(/https?:\/\/[^\s]+/i);
-  const url = urlMatch ? urlMatch[0].replace(/[.,)]+$/, '') : undefined;
-  const doiMatch = cleanInput.match(/10\.\d{4,9}\/[-._;()/:A-Z0-9]+/i);
-  const doi = doiMatch ? doiMatch[0] : undefined;
-
-  let author = 'Author, A.';
-  const authorMatch = cleanInput.match(/^([A-Za-z\s,-]+?)(?:,|\.|\(|\b\d{4})/);
-  if (authorMatch && authorMatch[1].trim().length > 2 && authorMatch[1].trim().length < 50) {
-    author = authorMatch[1].trim().replace(/\s+and\s+/i, ', and ');
-  }
-
-  const isWeb = Boolean(url && !cleanInput.toLowerCase().includes('journal') && !doi);
-  const isJournal = Boolean(doi || cleanInput.toLowerCase().includes('journal') || cleanInput.toLowerCase().includes('vol') || cleanInput.toLowerCase().includes('procedia'));
-
-  let harvardCitation = '';
-  const firstAuthorSurname = author.split(',')[0].trim();
-  let inText = `(${firstAuthorSurname} ${year})`;
-  let narrative = `${firstAuthorSurname} (${year})`;
-  let sourceType = 'General Source';
-
-  if (isJournal) {
-    sourceType = 'Journal Article';
-    const linkPart = url ? `, available: ${url} [accessed 10 Nov 2026].` : (doi ? `, available: https://doi.org/${doi}.` : '.');
-    const titleSnippet = cleanInput.replace(/https?:\/\/[^\s]+/g, '').replace(/10\.\d{4,9}\/[-._;()/:A-Z0-9]+/g, '').trim();
-    harvardCitation = `${author} (${year}) ‘${titleSnippet.length > 50 ? titleSnippet.slice(0, 45) + '...' : titleSnippet}’, <em>Academic Journal of Studies</em>, 1(1), 100–115${linkPart}`;
-  } else if (isWeb) {
-    sourceType = 'Website';
-    harvardCitation = `${author} (${year}) <em>${cleanInput.length > 50 ? cleanInput.slice(0, 45) + '...' : cleanInput}</em>, available: ${url || 'https://example.com'} [accessed 10 Nov 2026].`;
-  } else {
-    sourceType = 'Book';
-    harvardCitation = `${author} (${year}) <em>${cleanInput.length > 50 ? cleanInput.slice(0, 45) + '...' : cleanInput}</em>, 2nd ed., Chicago: University of Chicago Press.`;
-  }
-
-  return {
-    id: 'res-' + Math.random().toString(36).substring(2, 9),
-    originalText: rawInput,
-    harvardCitation: harvardCitation,
-    harvardCitationPlain: harvardCitation.replace(/<\/?[^>]+(>|$)/g, ''),
-    inTextCitation: inText,
-    narrativeCitation: narrative,
-    sourceType: sourceType,
-    confidenceScore: 0.95,
-    metadata: {
-      authors: [author],
-      year: year,
-      title: cleanInput,
-      publisherOrUrl: url || (doi ? `https://doi.org/${doi}` : 'Academic Publisher'),
-      doi: doi,
-    },
-    formattingNotes: [
-      'Formatted following University of Limerick (UL) Harvard Cite It Right standard',
-      'Source / Journal title enclosed in <em> tags (rendered in Times New Roman italics)',
-      'Single quotes for article titles; Oxford comma applied before and',
-      'Direct Volume(Issue), pages syntax with lower-case "available:"',
-    ],
-  };
+  return formatULHarvardReference(rawInput, accessDate);
 }
 
 // Format API endpoint
 app.post('/api/format-reference', async (req: Request, res: Response) => {
   try {
-    const { rawInput, customRules, universityGuidelines } = req.body;
+    const { rawInput, accessDate, customRules, universityGuidelines } = req.body;
 
     if (!rawInput || typeof rawInput !== 'string' || !rawInput.trim()) {
       return res.status(400).json({
@@ -183,6 +37,10 @@ app.post('/api/format-reference', async (req: Request, res: Response) => {
         message: 'No reference input provided. Please provide reference text or citation details.',
       });
     }
+
+    const formattedUserAccessDate = formatAccessDateToUL(
+      typeof accessDate === 'string' ? accessDate : undefined
+    );
 
     const rulesToUse: ReferenceContextRule[] =
       Array.isArray(customRules) && customRules.length > 0
@@ -197,7 +55,7 @@ app.post('/api/format-reference', async (req: Request, res: Response) => {
 
     if (!isValidKey) {
       // Graceful fallback to high quality rule-based parsing
-      const fallbackItem = ruleBasedHarvardFormat(rawInput, rulesToUse);
+      const fallbackItem = ruleBasedHarvardFormat(rawInput, rulesToUse, formattedUserAccessDate);
       return res.json({
         success: true,
         results: [fallbackItem],
@@ -237,7 +95,11 @@ CORE UNIVERSITY OF LIMERICK RULES:
 3. Article/paper titles: enclosed in single curly quotes ‘...’ in sentence case (only capitalize the first letter and proper nouns).
 4. Source/Journal/Conference/Book: MUST be wrapped in <em>...</em> for italics (e.g. <em>Procedia Manufacturing</em>, <em>BioMed Research International</em>, <em>IOP conference series. Earth and environmental science</em>).
 5. Volume/Issue/Pages: formatted strictly as 'Volume(Issue), pages' (e.g. '35(35), 1286–1296' or '2022(NA), e8759060'). DO NOT use 'vol.', 'no.', or 'pp.' prefixes for journals.
-6. Availability & Access Date: formatted as ', available: [URL]' (lower-case 'available:'). When an access date is provided, format in square brackets at the end: ' [accessed Day Mon Year].'. If DOI without access date, end with period '.'.
+6. Availability & Access Date: formatted as ', available: [URL]' (lower-case 'available:'). CRITICAL: NEVER invent, guess, or assume today's date for [accessed ...]. ${
+  formattedUserAccessDate
+    ? `The user explicitly provided the access date "${formattedUserAccessDate}". You MUST format it at the end of the URL/source as: ' [accessed ${formattedUserAccessDate}].'`
+    : `Only include ' [accessed Day Mon Year].' if an access date is explicitly written in the user's input text; otherwise omit '[accessed ...]' completely and end with '.'.`
+}
 7. In-text citation: (Author Year) or (Author, Author and Author Year) or (Author et al. Year) without comma between author and year (e.g. (Shahrubudin, Lee, and Ramlan 2019) or (Li et al. 2022)).
 
 ADDITIONAL COLLEGE GUIDELINES:
@@ -253,7 +115,7 @@ NEW REFERENCE INPUT TO FORMAT:
 """
 ${rawInput.trim()}
 """
-
+${formattedUserAccessDate ? `\nUSER PROVIDED ACCESS DATE: "${formattedUserAccessDate}"\n` : ''}
 Return a JSON array of formatted references (one object per distinct citation if multiple were provided, otherwise an array with 1 item).`;
 
     // Wrap with a 6-second timeout so the response is fast and never hangs
@@ -337,7 +199,7 @@ Return a JSON array of formatted references (one object per distinct citation if
     try {
       parsedResults = JSON.parse(responseText);
     } catch {
-      const fallbackItem = ruleBasedHarvardFormat(rawInput, rulesToUse);
+      const fallbackItem = ruleBasedHarvardFormat(rawInput, rulesToUse, formattedUserAccessDate);
       return res.json({
         success: true,
         results: [fallbackItem],
@@ -363,7 +225,10 @@ Return a JSON array of formatted references (one object per distinct citation if
     });
   } catch (error: any) {
     console.error('Reference formatting error (using fallback):', error.message || error);
-    const fallbackItem = ruleBasedHarvardFormat(req.body?.rawInput || '', DEFAULT_CONTEXT_RULES);
+    const accessDateArg = formatAccessDateToUL(
+      typeof req.body?.accessDate === 'string' ? req.body.accessDate : undefined
+    );
+    const fallbackItem = ruleBasedHarvardFormat(req.body?.rawInput || '', DEFAULT_CONTEXT_RULES, accessDateArg);
     return res.json({
       success: true,
       results: [fallbackItem],

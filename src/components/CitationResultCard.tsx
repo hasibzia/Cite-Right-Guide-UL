@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Check, BookmarkPlus } from 'lucide-react';
 import { FormattedReferenceResult } from '../types';
+import { safeCopyText } from '../utils/clipboard';
 
 interface CitationResultCardProps {
   result: FormattedReferenceResult;
@@ -18,20 +19,17 @@ export const CitationResultCard: React.FC<CitationResultCardProps> = ({
   const [copiedNarrative, setCopiedNarrative] = useState(false);
 
   const copyToClipboard = async (text: string, type: 'bib' | 'inText' | 'narrative') => {
-    try {
-      await navigator.clipboard.writeText(text);
-      if (type === 'bib') {
-        setCopiedBib(true);
-        setTimeout(() => setCopiedBib(false), 2000);
-      } else if (type === 'inText') {
-        setCopiedInText(true);
-        setTimeout(() => setCopiedInText(false), 2000);
-      } else if (type === 'narrative') {
-        setCopiedNarrative(true);
-        setTimeout(() => setCopiedNarrative(false), 2000);
-      }
-    } catch (e) {
-      console.error('Failed to copy', e);
+    const ok = await safeCopyText(text);
+    if (!ok) return;
+    if (type === 'bib') {
+      setCopiedBib(true);
+      setTimeout(() => setCopiedBib(false), 2000);
+    } else if (type === 'inText') {
+      setCopiedInText(true);
+      setTimeout(() => setCopiedInText(false), 2000);
+    } else if (type === 'narrative') {
+      setCopiedNarrative(true);
+      setTimeout(() => setCopiedNarrative(false), 2000);
     }
   };
 

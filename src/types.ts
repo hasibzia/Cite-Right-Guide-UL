@@ -46,6 +46,7 @@ export interface FormattedReferenceResult {
 
 export interface FormatRequestPayload {
   rawInput: string;
+  accessDate?: string;
   customRules?: ReferenceContextRule[];
   universityGuidelines?: string;
 }

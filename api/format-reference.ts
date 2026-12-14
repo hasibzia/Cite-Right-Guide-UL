@@ -14,6 +14,7 @@ export default async function handler(req: any, res: any) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const rawInput = body.rawInput;
+    const accessDate = typeof body.accessDate === 'string' ? body.accessDate : undefined;
 
     if (!rawInput || typeof rawInput !== 'string' || !rawInput.trim()) {
       return res.status(400).json({
@@ -22,7 +23,7 @@ export default async function handler(req: any, res: any) {
       });
     }
 
-    const formattedItem = formatULHarvardReference(rawInput);
+    const formattedItem = formatULHarvardReference(rawInput, accessDate);
 
     return res.status(200).json({
       success: true,

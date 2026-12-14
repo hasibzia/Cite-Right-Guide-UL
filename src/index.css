@@ -10,6 +10,11 @@
     font-family: var(--font-google-sans);
     color: #000000;
     background-color: #ffffff;
+    background-image:
+      radial-gradient(circle at 18% 12%, rgba(250, 204, 21, 0.22) 0%, transparent 38%),
+      radial-gradient(circle at 82% 16%, rgba(254, 240, 138, 0.45) 0%, transparent 34%),
+      radial-gradient(#e5e5e5 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 24px 24px;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -18,9 +23,58 @@
 
 /* White, Yellow, and Black aesthetic ONLY (No blue, No purple) */
 .city-card {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 2px solid #000000;
-  box-shadow: 4px 4px 0px #000000;
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.14), 5px 5px 0px #000000;
+}
+
+.city-logo-glass {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(254, 249, 195, 0.36) 100%
+  );
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 2px solid #000000;
+  box-shadow:
+    0 24px 48px -12px rgba(0, 0, 0, 0.22),
+    0 10px 24px -6px rgba(250, 204, 21, 0.5),
+    6px 6px 0px #000000,
+    inset 0 1px 1px rgba(255, 255, 255, 0.92);
+}
+
+.city-footer-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(254, 252, 232, 0.52) 100%
+  );
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 12px 32px -8px rgba(250, 204, 21, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+@keyframes floatOrb {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(4deg);
+  }
+}
+
+.animate-float-slow {
+  animation: floatOrb 6s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatOrb 7.5s ease-in-out infinite reverse;
 }
 
 .city-input {

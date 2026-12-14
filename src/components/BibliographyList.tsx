@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BookMarked, Copy, Check, Download, Trash2 } from 'lucide-react';
 import { FormattedReferenceResult } from '../types';
+import { safeCopyText } from '../utils/clipboard';
 
 interface BibliographyListProps {
   items: FormattedReferenceResult[];
@@ -23,15 +24,13 @@ export const BibliographyList: React.FC<BibliographyListProps> = ({
   );
 
   const handleCopyAll = async () => {
-    try {
-      const fullBibText = sortedItems
-        .map((item) => item.harvardCitationPlain)
-        .join('\n\n');
-      await navigator.clipboard.writeText(fullBibText);
+    const fullBibText = sortedItems
+      .map((item) => item.harvardCitationPlain)
+      .join('\n\n');
+    const ok = await safeCopyText(fullBibText);
+    if (ok) {
       setCopiedAll(true);
       setTimeout(() => setCopiedAll(false), 2000);
-    } catch (e) {
-      console.error('Failed to copy all', e);
     }
   };
 
